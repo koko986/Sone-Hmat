@@ -29,13 +29,13 @@ Deno.serve(async req=>{
   if(error)throw error;
   webpush.setVapidDetails('https://sone-hmat.vercel.app',config.public_key,config.private_key);
   const payload=JSON.stringify({title:job.kind==='match'?'You have a new match':job.kind==='test'?'Notifications are working':'New message on Sone Hmat',body:job.kind==='match'?'Your next conversation is ready. Say hello.':job.kind==='test'?'This device can receive Sone Hmat notifications.':'Open your conversation to read it.',url:job.conversation_id?'/#chat/'+job.conversation_id:'/#settings',tag:job.conversation_id||'notification-test'});
-  let failures=0;
+  let failures=0,accepted=0,expired=0;
   for(const sub of subscriptions||[]){
    if(!allowedEndpoint(sub.endpoint))continue;
-   try{await webpush.sendNotification(sub.subscription,payload,{TTL:3600,urgency:'normal',timeout:8000})}catch(e){if([404,410].includes(Number(e.statusCode))){await db.from('push_subscriptions').delete().eq('endpoint',sub.endpoint)}else failures++}
+   try{await webpush.sendNotification(sub.subscription,payload,{TTL:3600,urgency:'normal',timeout:8000});accepted++}catch(e){if([404,410].includes(Number(e.statusCode))){expired++;await db.from('push_subscriptions').delete().eq('endpoint',sub.endpoint)}else failures++}
   }
   await db.from('push_jobs').update({status:failures?(job.attempts>=3?'failed':'pending'):'sent',updated_at:new Date().toISOString()}).eq('id',id);
-  return json({status:failures?'Retry scheduled':'Delivered to push service'});
+  return json({status:failures?'Retry scheduled':accepted?'Accepted by push service':'No active subscriptions',accepted,expired});
  }catch{
   await db.from('push_jobs').update({status:job.attempts>=3?'failed':'pending',updated_at:new Date().toISOString()}).eq('id',id);
   return json({error:'Delivery will retry'},503);

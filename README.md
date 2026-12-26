@@ -6,6 +6,8 @@ Mobile social chat for Fresher Welcome. Live: https://sone-hmat.vercel.app
 
 Google sign-in → first-time profile setup → Chats. Discover starts mutual matching; Profile and Account & safety are separate screens. Returning accounts with complete profiles open Chats directly.
 
+After Find a match, the user stays in the matching pool while offline until paired or cancelled. Offline recipients can receive stored messages. Matching remains mutual and excludes blocked or suspended accounts. Search shows a rotating radar animation with a reduced-motion fallback.
+
 Student and Outsider are self-selected labels. There is no app organizer role, roster import, verification badge or approval workflow. Public profiles expose only nickname and participant type. Original illustrated avatars keep Google profile photos private.
 
 ## Run
@@ -27,6 +29,16 @@ Review `public.reports` through the authenticated Supabase dashboard. It contain
 The admission ceiling is 100 accounts and remains provisional until load measurement. Waiting users have no Realtime subscription. Only the open conversation subscribes to message notifications; stored fetches recover missed messages. The app fetches history in pages of 60. Drafts, retry IDs and unread cursors are stored per account and conversation in the browser. Unread status is device-local and is not a read receipt.
 
 Check free quotas in Supabase. Set `public.app_control.paused` to true through the Supabase dashboard to pause matching and sending. Automated quota alerts and a one-device admission limit are not implemented.
+
+## Browser notifications
+
+Users opt in using Enable notifications. Profile → Account & safety shows status, a test control and an off control. Browser permission cannot be enabled automatically. On iPhone/iPad, install the app to the Home Screen and open it there. Permission/provider timeouts explain stalled setup instead of leaving an endless spinner.
+
+Web Push runs through `supabase/functions/push-delivery`. `public.push_config` stores the private VAPID key and dispatcher token behind RLS and revoked attendee privileges; no secret is in the repository. Only the public key is returned to authenticated clients. The Edge Function authenticates the database dispatch token itself. Notification payloads contain generic text, not message content. Browser endpoints are validated against known push providers.
+
+Message and match triggers enqueue deliveries. An asynchronous database dispatch and bounded retry job handle delivery; expired subscriptions are removed. Service-worker notification clicks open the relevant conversation. Provider acceptance does not guarantee that the OS displays a notification. Delivery records and device subscriptions are included in the January 28 cleanup.
+
+The push Edge Function is deployed separately from Vercel; redeploy it after changing its source. Its Deno source is excluded from Next.js type checking and validated by Supabase deployment. Public browser code uses `public/sw.js`.
 
 Signup, matching and sending close at January 28, 2027, 09:30 UTC (4 PM Myanmar time). The approved one-time cleanup job checks the deadline every minute, invokes cleanup once eligible, and removes its own schedule after success. Verify completion that day. App account deletion is also available under Profile → Account & safety.
 
