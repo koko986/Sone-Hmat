@@ -8,10 +8,11 @@ Verified on December 26, 2026:
 - Organizer Google login returns to the app; session survives refresh.
 - Organizer dashboard data request and pause/resume succeed. Activity restored to running.
 - Two temporary accounts passed the database rehearsal: admission, mutual matching, two-way chat, retry deduplication, sending in old chats while searching, selected-message report, blocking both directions while retaining history, and attendee rejection from organizer tools. All synthetic data was rolled back.
+- Network recovery: retry identity is retained after a failed send; the connection error explains how to re-enter the room. TypeScript, production build, and Vercel deployment passed for this change.
 - Public privacy notice is deployed. Private roster import UI includes file size, row count and duplicate checks; the database independently restricts import to organizers.
 
 Still required before attendee launch:
-- Finish the phone/browser matching and chat test with two real Google accounts.
+- Real-account rehearsal: organizer browser account matched the phone account; the phone's message was read in the browser, a browser reply was saved, and both messages remained after refresh. Phone-side confirmation of the reply is still pending.
 - Import the official roster after inspecting its format and checking student identity procedures.
 - Measure admitted load and free usage; the configured 100 admitted accounts is provisional, not a tested capacity guarantee.
 - Review Burmese wording and mobile keyboard behavior.
