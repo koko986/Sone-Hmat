@@ -1,0 +1,16 @@
+create table public.app_control (id boolean primary key default true check(id), paused boolean not null default false);
+insert into public.app_control(id,paused) values(true,false);
+alter table public.app_control enable row level security;
+create function public.activity_paused() returns boolean language sql stable security definer set search_path=public,auth as $$select paused from public.app_control where id=true$$;
+create function public.organizer_set_pause(p_paused boolean) returns void language plpgsql security definer set search_path=public,auth as $$begin if not public.is_organizer() then raise exception 'Organizer only'; end if; update public.app_control set paused=p_paused where id=true; end$$;
+revoke all on function public.activity_paused() from public,anon;
+revoke all on function public.organizer_set_pause(boolean) from public,anon;
+grant execute on function public.activity_paused(),public.organizer_set_pause(boolean) to authenticated;
+create or replace function public.guard_activity() returns void language plpgsql security definer set search_path=public,auth as $$begin if public.activity_paused() then raise exception 'Activity is temporarily paused'; end if; end$$;
+revoke all on function public.guard_activity() from public,anon;
+grant execute on function public.guard_activity() to authenticated;
+create function public.reject_paused_write() returns trigger language plpgsql security definer set search_path=public,auth as $$begin perform public.guard_activity(); return new; end$$;
+create trigger pause_new_match before insert on public.conversations for each row execute function public.reject_paused_write();
+create trigger pause_queue before insert on public.match_queue for each row execute function public.reject_paused_write();
+create trigger pause_message before insert on public.messages for each row execute function public.reject_paused_write();
+revoke all on function public.reject_paused_write() from public,anon,authenticated;
